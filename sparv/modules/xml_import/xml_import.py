@@ -425,9 +425,12 @@ class SparvXMLParser:
                             source_name = annotation_to_xpath(header_source["source"])
                             header_value = header_element.attrib.get(source_name)
                         else:
-                            header_value = header_element.text.strip()
+                            header_value = (header_element.text or "").strip()
 
-                        if header_value:
+                        # An explicitly empty element/attribute is still part
+                        # of the schema. Register it so all-empty columns get
+                        # annotation files too; absent fields remain missing.
+                        if header_value is not None:
                             header_data.setdefault(header_source["target"][0], {})
                             header_data[header_source["target"][0]][header_source["target"][1]] = header_value
                 else:

@@ -33,6 +33,10 @@ def faroese_word_tokenizer(tmp_path: Path) -> BetterWordTokenizer:
         ("HB'ari HB’ari HBʼari", ["HB'ari", "HB’ari", "HBʼari"]),
         ("HB-ari B71-fjeppari føroyskt-danskt", ["HB-ari", "B71-fjeppari", "føroyskt-danskt"]),
         ("'orð' – annað", ["'", "orð", "'", "–", "annað"]),
+        ("[«Hoyr]", ["[", "«", "Hoyr", "]"]),
+        ("«Hoyr!»", ["«", "Hoyr", "!", "»"]),
+        ("»Hoyr!«", ["»", "Hoyr", "!", "«"]),
+        ("orð«annað»", ["orð", "«", "annað", "»"]),
     ],
 )
 def test_faroese_word_tokenization(

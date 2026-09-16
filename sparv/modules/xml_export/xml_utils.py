@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import bz2
+import copy
 import io
 import re
 import xml.etree.ElementTree as etree  # noqa: N813
@@ -153,7 +154,14 @@ def make_pretty_xml(
             node_stack.pop()
 
     # Pretty formatting of XML tree
+    # Indenting mixed content inside a token changes the word itself (for
+    # example, italics on its first letters). Preserve those token interiors.
+    token_tag = export_names.get(token_name, token_name)
+    inline = [(t, t.text, copy.deepcopy(list(t))) for t in root_span.node.iter(token_tag) if len(t)]
     etree.indent(root_span.node, space=INDENTATION)
+    for token, text, children in inline:
+        token.text = text
+        token[:] = children
 
     # We use write() instead of tostring() here to be able to get an XML declaration
     stream = io.StringIO()

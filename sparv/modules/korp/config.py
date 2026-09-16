@@ -92,10 +92,18 @@ LABELS = {
         Config("korp.morphology", description="Pipe-separated list of morphologies used by the corpus", datatype=str),
         Config("korp.reading_mode", description="Reading mode configuration", datatype=dict),
         Config(
+            "korp.download_allowed",
+            default=True,
+            description="Allow search-result downloads unless TEI availability is restricted or unknown. "
+            "Set false to disable downloads for additional corpus-specific terms.",
+            datatype=bool,
+        ),
+        Config(
             "korp.license",
             description=(
                 "Optional short multilingual Korp license text. When omitted, "
-                "korp.license_text and korp.license_target are used."
+                "korp.license_text and korp.license_target are used. If none of these "
+                "are set, use the shared mmg_tei licence and availability notes."
             ),
             datatype=dict | str,
         ),
@@ -175,6 +183,12 @@ def config(
     keep_undefined_annotations: bool = Config("korp.keep_undefined_annotations"),
     languages: list[str] = Config("korp.languages"),
     deptree: dict | None = Config("korp.deptree"),
+    download_allowed: bool = Config("korp.download_allowed"),
+    availability_status: str = Config("mmg_tei.availability_status", ""),
+    tei_availability_status: str = Config("mmg_metadata.tei_availability_status", ""),
+    tei_licence_target: str = Config("mmg_tei.licence_target", ""),
+    tei_licence_text: dict | None = Config("mmg_tei.licence_text", {}),
+    tei_availability_notes: dict | None = Config("mmg_tei.availability_notes", {}),
     out: Export = Export("korp.config/[metadata.id].yaml"),
 ) -> None:
     """Create Korp config file for the corpus, to be served by the Korp backend and used by the frontend.
@@ -218,6 +232,12 @@ def config(
             definition/preset.
         languages: List of languages used in the Korp interface.
         deptree: Configuration for dependency tree visualization in Korp.
+        download_allowed: Whether corpus-specific terms allow search-result downloads.
+        availability_status: Per-document TEI export's corpus-level availability.
+        tei_availability_status: Shard TEI export's corpus-level availability.
+        tei_licence_target: Shared licence URL, used when Korp has no rights override.
+        tei_licence_text: Shared multilingual licence labels.
+        tei_availability_notes: Shared multilingual rights notes.
         out: YAML file to create.
     """
     corpus_name = get_corpus_name([korp_name, name], corpus_id, languages)
@@ -228,7 +248,11 @@ def config(
     }
     optional = {
         "description": build_description(description, short_description),
-        "license": build_license(licence_text, licence_target, license_override),
+        "license": build_license(
+            licence_text, licence_target, license_override,
+            tei_licence_text=tei_licence_text, tei_licence_target=tei_licence_target,
+            tei_availability_notes=tei_availability_notes,
+        ),
         "title": corpus_name,
         "limited_access": protected,
         "custom_attributes": custom_annotations,
@@ -238,6 +262,10 @@ def config(
     }
 
     config_dict.update({k: v for k, v in optional.items() if v})
+    # False must survive serialization; the optional metadata above omit falsy values.
+    config_dict["download_allowed"] = allows_download(
+        download_allowed, availability_status, tei_availability_status
+    )
 
     # Use CWB annotations if no specific Korp annotations are specified
     # TODO: Doesn't currently work, as annotations/source_annotations already inherits from export.[source_]annotations
@@ -569,12 +597,32 @@ def _korp_language(language: object) -> str:
     return {"fo": "fao", "en": "eng", "sv": "swe"}.get(value, value)
 
 
+def allows_download(enabled: bool, *availability_statuses: str) -> bool:
+    """Use structured rights, never guesses based on multilingual license prose.
+
+    Unknown rights require clarification before export. Empty legacy metadata
+    keeps its previous behavior; either TEI configuration can deny downloading.
+    """
+    return enabled and not any(
+        str(status or "").strip().lower() in {"restricted", "unknown"}
+        for status in availability_statuses
+    )
+
+
 def build_license(
     licence_text: dict | str | None,
     licence_target: str | None,
     license_override: dict | str | None,
+    *,
+    tei_licence_text: dict | None = None,
+    tei_licence_target: str | None = None,
+    tei_availability_notes: dict | None = None,
 ) -> dict[str, str] | str:
-    """Build compact Korp license HTML from the TEI licence or an override."""
+    """Use Korp's rights block, falling back to the shared TEI block as a whole.
+
+    Do not combine an explicit Korp licence with notes or labels for a different
+    shared licence. Language aliases are normalized only for the Korp output.
+    """
     if license_override:
         if isinstance(license_override, dict):
             return {
@@ -583,6 +631,16 @@ def build_license(
                 if text
             }
         return _inline_markdown(license_override)
+
+    notes = {}
+    if not (licence_text or licence_target):
+        licence_text = tei_licence_text or None
+        licence_target = tei_licence_target
+        notes = {
+            _korp_language(language): _inline_markdown(text)
+            for language, text in (tei_availability_notes or {}).items()
+            if text
+        }
 
     target = str(licence_target or "").strip()
 
@@ -595,12 +653,21 @@ def build_license(
         return escape(text)
 
     if isinstance(licence_text, dict):
-        return {
+        labels = {
             _korp_language(language): linked_label(text)
             for language, text in licence_text.items()
             if text or target
         }
-    return linked_label(licence_text)
+    else:
+        labels = linked_label(licence_text)
+    if not notes:
+        return labels
+    if isinstance(labels, str):
+        labels = dict.fromkeys(notes, labels)
+    return {
+        language: " ".join(value for value in (notes.get(language), labels.get(language)) if value)
+        for language in dict.fromkeys([*notes, *labels])
+    }
 
 
 def get_corpus_name(

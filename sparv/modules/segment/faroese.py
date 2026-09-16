@@ -477,8 +477,8 @@ _FAROESE_BETTERWORD_HEADER = r"""# Faroese configuration for BetterWordTokenizer
 
 case_sensitive: false
 
-start: ({[]})"“”'‘’ʼ`»;:–—\/&#*@-,‑…|_¨
-within: ({[]})"“”»;–—\/*%…?!,|_¨
+start: ({[]})"“”'‘’ʼ`«»;:–—\/&#*@-,‑…|_¨
+within: ({[]})"“”«»;–—\/*%…?!,|_¨
 end: '‘’ʼ`:&#@,.|_¨-‑
 
 multi: (?:\-{2,}|\.{2,}|(?:\. ){2,}\.)
