@@ -1,11 +1,14 @@
 """Create configuration files for the Korp backend and frontend."""
 
 import itertools
+import re
+import runpy
 import shlex
 import subprocess
 from collections import defaultdict
 from html import escape
 from pathlib import Path
+from urllib.parse import quote
 
 import markdown
 
@@ -92,11 +95,33 @@ LABELS = {
         Config("korp.morphology", description="Pipe-separated list of morphologies used by the corpus", datatype=str),
         Config("korp.reading_mode", description="Reading mode configuration", datatype=dict),
         Config(
+            "korp.timeline_estimate",
+            description="Selector-only estimated timeline: relative annual weights and optional multilingual note. "
+            "Does not assign dates to individual texts or change time statistics.",
+            datatype=dict,
+        ),
+        Config(
             "korp.download_allowed",
             default=True,
             description="Allow search-result downloads unless TEI availability is restricted or unknown. "
             "Set false to disable downloads for additional corpus-specific terms.",
             datatype=bool,
+        ),
+        Config(
+            "korp.download_dataset",
+            default="",
+            description="Hugging Face dataset (namespace/name) for planned archive downloads. "
+            "Folder naming follows korp.download_layout; no upload is required.",
+            datatype=str,
+        ),
+        Config(
+            "korp.download_layout", default="source", choices=("source", "english", "english_groups"),
+            description="Use source directories or shared MMG English folder names for archive download URLs.",
+            datatype=str,
+        ),
+        Config(
+            "korp.download_mode", default="MMG2026",
+            description="Canonical Korp mode supplying English group names for archive downloads.", datatype=str,
         ),
         Config(
             "korp.license",
@@ -165,6 +190,7 @@ def config(
     custom_annotations: list | None = Config("korp.custom_annotations"),
     morphology: list | None = Config("korp.morphology"),
     reading_mode: dict | None = Config("korp.reading_mode"),
+    timeline_estimate: dict | None = Config("korp.timeline_estimate"),
     hidden_annotations: list[AnnotationName] = Config("korp.hidden_annotations"),
     filters: list | None = Config("korp.filters"),
     sentence: AnnotationName | None = AnnotationName("<sentence>"),
@@ -184,6 +210,9 @@ def config(
     languages: list[str] = Config("korp.languages"),
     deptree: dict | None = Config("korp.deptree"),
     download_allowed: bool = Config("korp.download_allowed"),
+    download_dataset: str = Config("korp.download_dataset"),
+    download_layout: str = Config("korp.download_layout"),
+    download_mode: str = Config("korp.download_mode"),
     availability_status: str = Config("mmg_tei.availability_status", ""),
     tei_availability_status: str = Config("mmg_metadata.tei_availability_status", ""),
     tei_licence_target: str = Config("mmg_tei.licence_target", ""),
@@ -213,6 +242,7 @@ def config(
         custom_annotations: Korp frontend 'custom annotations' definitions.
         morphology: Pipe-separated list of morphologies used by the corpus.
         reading_mode: Reading mode configuration.
+        timeline_estimate: Relative annual weights and notes for the corpus selector's estimated timeline.
         hidden_annotations: List of annotations to exclude.
         filters: List of annotations to use for filtering in Korp.
         sentence: The sentence annotation.
@@ -233,6 +263,9 @@ def config(
         languages: List of languages used in the Korp interface.
         deptree: Configuration for dependency tree visualization in Korp.
         download_allowed: Whether corpus-specific terms allow search-result downloads.
+        download_dataset: Hugging Face dataset for planned archive download links.
+        download_layout: Folder naming policy for archive download links.
+        download_mode: Canonical mode supplying English group names.
         availability_status: Per-document TEI export's corpus-level availability.
         tei_availability_status: Shard TEI export's corpus-level availability.
         tei_licence_target: Shared licence URL, used when Korp has no rights override.
@@ -258,6 +291,7 @@ def config(
         "custom_attributes": custom_annotations,
         "morphology": morphology,
         "reading_mode": reading_mode,
+        "timeline_estimate": timeline_estimate,
         "deptree": deptree,
     }
 
@@ -266,6 +300,18 @@ def config(
     config_dict["download_allowed"] = allows_download(
         download_allowed, availability_status, tei_availability_status
     )
+    # Expose the existing TEI status for corpus publication information. This
+    # does not change the established search-result export permission above.
+    config_dict["availability_status"] = (
+        str(availability_status or tei_availability_status or "unknown").strip().lower()
+    )
+    if config_dict["download_allowed"] and config_dict["availability_status"] == "free":
+        download_url = build_download_url(
+            download_dataset, corpus_id, Path.cwd(), title=name, modes=modes,
+            config_root=config_dir, layout=download_layout, publication_mode=download_mode,
+        )
+        if download_url:
+            config_dict["download_url"] = download_url
 
     # Use CWB annotations if no specific Korp annotations are specified
     # TODO: Doesn't currently work, as annotations/source_annotations already inherits from export.[source_]annotations
@@ -595,6 +641,61 @@ def _korp_language(language: object) -> str:
     """Normalize TEI-style language keys to Korp's interface language keys."""
     value = str(language)
     return {"fo": "fao", "en": "eng", "sv": "swe"}.get(value, value)
+
+
+def build_download_url(
+    dataset: str,
+    corpus_id: str,
+    corpus_dir: Path,
+    *,
+    title: dict | str | None = None,
+    modes: list | None = None,
+    config_root: str | Path | None = None,
+    layout: str = "source",
+    publication_mode: str = "MMG2026",
+) -> str | None:
+    """Build the planned URL with the publisher's shared folder naming policy.
+
+    English layouts use MMG's helper and the canonical mode's English labels.
+    Local corpus directories and identifiers remain independent of public paths.
+    No archive files or remote repository need to exist yet.
+
+    Args:
+        dataset: Hugging Face dataset in namespace/name form.
+        corpus_id: Corpus identifier, matching its source directory name.
+        corpus_dir: Corpus directory below the project's corpus directory.
+        title: Corpus title for layouts that use English names.
+        modes: Korp modes and groups assigned to this corpus.
+        config_root: Korp configuration root used to resolve group labels.
+        layout: Source paths or the publisher's English naming layout.
+        publication_mode: Canonical mode supplying English group names.
+
+    Returns:
+        Planned dataset folder URL, or None when no dataset is configured.
+
+    Raises:
+        ValueError: If the dataset name or corpus directory is invalid.
+    """
+    if not dataset:
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", dataset):
+        raise ValueError("korp.download_dataset must be a Hugging Face namespace/dataset name")
+    directory = corpus_dir.resolve()
+    root = next((parent for parent in directory.parents if parent.name == "corpus"), None)
+    if root is None:
+        raise ValueError("korp.download_dataset requires a corpus directory below corpus/")
+    relative = directory.relative_to(root)
+    if relative.name != corpus_id:
+        raise ValueError(f"Corpus ID {corpus_id!r} must match its directory name {relative.name!r}")
+    folder = relative.as_posix()
+    if layout and layout != "source":
+        helper = root.parent / "scripts/mmg_publication_paths.py"
+        naming = runpy.run_path(str(helper))
+        local_config = naming["mode_config_root"](directory, config_root)
+        folder = naming["publication_folder"](
+            folder, title, modes or [], local_config, layout=layout, mode=publication_mode
+        )
+    return f"https://huggingface.co/datasets/{dataset}/tree/main/{quote(folder, safe='/')}"
 
 
 def allows_download(enabled: bool, *availability_statuses: str) -> bool:

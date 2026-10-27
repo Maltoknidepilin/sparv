@@ -120,6 +120,12 @@ are detailed in the [Setting Up Sparv section](installation-and-setup.md#setting
 These commands allow you to run specific annotation processors or create specific files. They are mostly useful for
 debugging and testing. You can provide multiple arguments to these commands.
 
+The `--allowed-rules` option restricts execution to an explicit set of internal Snakemake rule names, for example
+`cwb::encode_scrambled`. It is also available for `run`, `install`, `uninstall`, and `build-models`.
+Dependencies from other rules cannot run; a missing cached dependency instead causes an error. Include the requested
+entrypoint names (such as `cwb:encode_scrambled`) and every permitted dependency in the list. Omitting this option
+preserves the usual dependency handling.
+
 Example of running the Stanza annotations (part-of-speech tagging and dependency parsing) for all source files:
 
 ```sh

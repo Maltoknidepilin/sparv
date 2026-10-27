@@ -478,6 +478,13 @@ def main(argv: list[str] | None = None) -> bool:
             "-n", "--dry-run", action="store_true", help="Print summary of tasks without running them"
         )
         subparser.add_argument(
+            "--allowed-rules",
+            nargs="+",
+            metavar="RULE",
+            help="Restrict execution to these internal Snakemake rule names. "
+            "Missing dependencies from other rules fail instead of running.",
+        )
+        subparser.add_argument(
             "-j",
             "--cores",
             type=int,
@@ -862,6 +869,7 @@ def main(argv: list[str] | None = None) -> bool:
                     # Always rerun incomplete files
                     force_incomplete=True,
                     forcerun=force_run,
+                    allowed_rules=set(getattr(args, "allowed_rules", None) or ()),
                 )
             )
             if unlock:

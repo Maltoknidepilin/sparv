@@ -468,7 +468,7 @@ class BetterWordTokenizer:
         (?:(?:(?<=^)|(?<=\s))%(number)s(?=\s|$))  # Numbers with decimal mark
         |
         (?=[^%(start)s])
-        (?:%(tokens)s%(abbrevs)s(?<=\s)(?:[^\.\s]+\.){2,}|\S+?)  # Accept word characters until end is found
+        (?:%(tokens)s%(abbrevs)s(?<=\s)(?:[^\.\s%(within)s]+\.){2,}|\S+?)  # Dotted forms must not absorb punctuation
         (?= # Sequences marking a word's end
             \s|                                 # White-space
             $|                                  # End-of-string

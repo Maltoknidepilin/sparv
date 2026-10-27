@@ -1,16 +1,24 @@
 """Faroese resources for Sparv's sentence and word tokenizers.
 
-The abbreviation data is derived from FO-Tokenizer's ``Abbrev.conf`` at
+The abbreviation list combines manually maintained MMG additions with
+FO-Tokenizer's ``Abbrev.conf`` at
 https://github.com/unijoh/FO-Tokenizer (commit
 ``ab49585a14a98667dd67f1ec66f2fd1bb3642c29``). FO-Tokenizer is licensed
 under the MIT License; the attribution and licence text are reproduced in
 ``THIRD_PARTY_NOTICES.md`` at the repository root.
+
+Bible abbreviations were checked against Filadelfiaforlagið's
+``Hvar stendur tað?`` (2003), pp. 13–14:
+https://699adff038b275cb8ad1-9dc060ae5414151aec138e36db38a291.r93.cf1.rackcdn.com/myfiles/1355663593_hvarstendurtad.pdf
+Additional forms were verified in Faroese usage at trubodin.fo, skriftin.fo,
+bibelmix.com, tabor.fo, biblia.fo and folkakirkjan.fo.
 """
 
 # Entries include their final period so the maintained list matches normal
 # written Faroese. Multi-word FO-Tokenizer entries are intentionally excluded
 # because a Sparv token must not span whitespace. This is a static,
-# reproducible snapshot: add MMG abbreviations here exactly as written.
+# maintained list: add MMG abbreviations here exactly as written.
+# Bible entries omit book numbers and full names (e.g. Krøn., not 2. Krøn. or Rut).
 # Updating FO-Tokenizer alone does not change an MMG run automatically.
 FAROESE_ABBREVIATIONS = tuple(
     """
@@ -78,18 +86,25 @@ din.
 dos.
 Dr.
 dr.
+Dán.
+Dóm.
 E.
 e.f.
 e.Kr.
 Ed.M.
+Ef.
 eftirsk.
 eint.
 eis.
 el.
 el.tíl.
 en.
+Es.
+Esek.
 Esq.
+Est.
 eykaf.
+Ezek.
 F.
 f.
 f.Kr.
@@ -100,6 +115,8 @@ feb.
 ff.
 ffør.
 fi.
+Fil.
+Filem.
 fl.
 fl.m.
 flt.
@@ -119,6 +136,7 @@ fyrrv.
 før.
 G.
 g.v.
+Gal.
 germ.
 gerðs.
 gl.
@@ -136,8 +154,12 @@ H.
 h.
 h.m.
 h.á.
+Hab.
+Hag.
+Harml.
 hdr.
 hebr.
+Hebr.
 hft.
 hj.
 hjlps.
@@ -165,9 +187,11 @@ hvørf.
 hvørjumf.
 hvørsf.
 hál.
+Hás.
 hást.
 hát.
 hós.
+Hós.
 hósd.
 høvuðss.
 I.
@@ -179,8 +203,13 @@ it.
 J.
 jan.
 jap.
+Jer.
+Jos.
+Jud.
 jul.
 jun.
+Ják.
+Jón.
 K.
 k.
 kal.
@@ -197,8 +226,12 @@ klk.
 km.
 km/t.
 kn.
+Kol.
+Kong.
+Kor.
 Kr.
 kr.
+Krøn.
 kt.
 kv.
 kvk.
@@ -222,6 +255,7 @@ lrs.
 ls.
 Ltd.
 ltý.
+Luk.
 M.
 M.A.
 m.a.
@@ -238,9 +272,12 @@ m/sl.
 mag.
 mag.art.
 mag.scient.
+Mal.
 mar.
+Mark.
 matr.
 matr.nr.
+Matt.
 Messrs.
 mia.
 miku.
@@ -254,6 +291,8 @@ mk.
 ml.
 mlat.
 mm.
+Mós.
+móts.
 Mr.
 Mrs.
 Ms.
@@ -268,9 +307,11 @@ n.flt.
 n.lh.
 n.s.
 n.v.
+Nah.
 navnh.
 nbr.
 nda.
+Neh.
 nfør.
 ngr.
 nh.
@@ -303,11 +344,14 @@ o.s.fr.
 o.tíl.
 o.u.
 o.ø.
+Ob.
 ofn.
 okt.
 omf.
+Opb.
 orðf.
 orðt.
+Orðt.
 osb.
 P.
 pd.
@@ -323,7 +367,9 @@ pkt.
 port.
 prs.
 prsfn.
+Præd.
 pst.
+Pæt.
 Q.
 R.
 r.
@@ -332,6 +378,7 @@ rb.
 rith.
 ritstj.
 russ.
+Róm.
 S.
 s.
 S.A.
@@ -345,10 +392,12 @@ samtn.
 sb.
 sbr.
 sbrt.
+Sef.
 sek.
 sep.
 sept.
 sern.
+serst.
 sfn.
 sign.
 sj.
@@ -376,7 +425,9 @@ stud.mag.
 sun.
 sunnud.
 sv.
+Sálm.
 sám.
+Sám.
 søguh.
 T.
 t.
@@ -389,10 +440,13 @@ t.s.
 t.s.s.
 t.v.s.
 tel.
+Tess.
 theol.
 tilt.
 tiltaluf.
 tiltf.
+Tim.
+Tit.
 tl.m.
 tlf.
 tlm.
@@ -430,7 +484,9 @@ W.
 X.
 Y.
 Z.
+Zak.
 Á.
+Áps.
 árg.
 átr.
 áv.
@@ -477,8 +533,8 @@ _FAROESE_BETTERWORD_HEADER = r"""# Faroese configuration for BetterWordTokenizer
 
 case_sensitive: false
 
-start: ({[]})"“”'‘’ʼ`«»;:–—\/&#*@-,‑…|_¨
-within: ({[]})"“”«»;–—\/*%…?!,|_¨
+start: ({[]})"“”„‚‟'‘’ʼ`«»‹›;:!?•·–—\/&#*@-,‑…|_¨
+within: ({[]})"“”„‚‟«»‹›;•·–—\/*%…?!,|_¨
 end: '‘’ʼ`:&#@,.|_¨-‑
 
 multi: (?:\-{2,}|\.{2,}|(?:\. ){2,}\.)
