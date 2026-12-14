@@ -12,6 +12,8 @@ Bible abbreviations were checked against Filadelfiaforlagið's
 https://699adff038b275cb8ad1-9dc060ae5414151aec138e36db38a291.r93.cf1.rackcdn.com/myfiles/1355663593_hvarstendurtad.pdf
 Additional forms were verified in Faroese usage at trubodin.fo, skriftin.fo,
 bibelmix.com, tabor.fo, biblia.fo and folkakirkjan.fo.
+Further source spellings are retained from
+``klargeri/teldni/error_brodrasamkoma/brøðrasam_arb-2.txt``.
 """
 
 # Entries include their final period so the maintained list matches normal
@@ -20,6 +22,7 @@ bibelmix.com, tabor.fo, biblia.fo and folkakirkjan.fo.
 # maintained list: add MMG abbreviations here exactly as written.
 # Bible entries omit book numbers and full names (e.g. Krøn., not 2. Krøn. or Rut).
 # Updating FO-Tokenizer alone does not change an MMG run automatically.
+# Norsk\u0096am. uses a Python escape to preserve the source's malformed dash.
 FAROESE_ABBREVIATIONS = tuple(
     """
 1.lh.
@@ -31,9 +34,11 @@ adr.
 afr.
 alg.
 am.
+Am.
 am.en.
 ambf.
 amboðsf.
+amer.
 andst.
 angl.
 apr.
@@ -83,6 +88,7 @@ D.Phil.
 da.
 des.
 din.
+Dk.
 dos.
 Dr.
 dr.
@@ -104,6 +110,7 @@ Esek.
 Esq.
 Est.
 eykaf.
+Ez.
 Ezek.
 F.
 f.
@@ -158,6 +165,7 @@ Hab.
 Hag.
 Harml.
 hdr.
+Heb.
 hebr.
 Hebr.
 hft.
@@ -167,6 +175,7 @@ hjál.
 hjálj.
 hm.
 hol.
+Hos.
 hr.
 hrs.
 htý.
@@ -204,12 +213,15 @@ J.
 jan.
 jap.
 Jer.
+Jes.
 Jos.
 Jud.
 jul.
 jun.
 Ják.
+Jóh.
 Jón.
+Jós.
 K.
 k.
 kal.
@@ -287,6 +299,7 @@ miðals.
 miðalv.
 miðst.
 mió.
+mió.kr.
 mk.
 ml.
 mlat.
@@ -296,6 +309,7 @@ móts.
 Mr.
 Mrs.
 Ms.
+Mál.
 mán.
 mánad.
 mðlv.
@@ -323,6 +337,7 @@ nno.
 no.
 norr.
 norðl.
+Norsk-am.
 nov.
 nr.
 nto.
@@ -337,6 +352,7 @@ o.a.
 o.a.m.
 o.a.tíl.
 o.fl.
+o.l.
 o.m.a.
 o.o.
 o.s.
@@ -348,6 +364,7 @@ Ob.
 ofn.
 okt.
 omf.
+Op.
 Opb.
 orðf.
 orðt.
@@ -360,6 +377,7 @@ persfn.
 pf.
 Ph.D.
 ph.d.
+Ph.d.
 phil.
 philos.
 pk.
@@ -405,6 +423,7 @@ sjálvlj.
 sk.
 skr.
 skt.
+Sl.
 sm.
 smb.
 sms.
@@ -428,6 +447,7 @@ sv.
 Sálm.
 sám.
 Sám.
+Sír.
 søguh.
 T.
 t.
@@ -438,6 +458,7 @@ t.lh.
 t.o.v.
 t.s.
 t.s.s.
+T.s.s.
 t.v.s.
 tel.
 Tess.
@@ -478,6 +499,7 @@ vanl.
 ved.
 viðm.
 viðv.
+Vísd.
 vm.
 vðr.
 W.
@@ -485,7 +507,10 @@ X.
 Y.
 Z.
 Zak.
+Zef.
 Á.
+Ám.
+Áp.
 Áps.
 árg.
 átr.

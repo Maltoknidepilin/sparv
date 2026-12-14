@@ -688,6 +688,7 @@ def build_download_url(
     if relative.name != corpus_id:
         raise ValueError(f"Corpus ID {corpus_id!r} must match its directory name {relative.name!r}")
     folder = relative.as_posix()
+    revision = "main"
     if layout and layout != "source":
         helper = root.parent / "scripts/mmg_publication_paths.py"
         naming = runpy.run_path(str(helper))
@@ -695,7 +696,9 @@ def build_download_url(
         folder = naming["publication_folder"](
             folder, title, modes or [], local_config, layout=layout, mode=publication_mode
         )
-    return f"https://huggingface.co/datasets/{dataset}/tree/main/{quote(folder, safe='/')}"
+        folder = naming["published_folder"](folder, local_config, publication_mode)
+        revision = naming["download_revision"](local_config, publication_mode, modes or [])
+    return f"https://huggingface.co/datasets/{dataset}/tree/{quote(revision, safe='')}/{quote(folder, safe='/')}"
 
 
 def allows_download(enabled: bool, *availability_statuses: str) -> bool:

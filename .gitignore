@@ -35,3 +35,9 @@ docs/site*/
 logs/
 
 .sparv-data/
+
+# MMG-specific checks remain local; preserve Språkbanken's upstream tests.
+/tests/unit/test_dateformat.py
+/tests/unit/test_korp_config.py
+/tests/unit/test_segment.py
+/tests/unit/test_xml_import.py
